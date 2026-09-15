@@ -1488,11 +1488,18 @@ class Component(MDFSerializable, metaclass=ComponentsMeta):
         blacklist = { "objective_mechanism", "agent_rep", "projections", "shadow_inputs", "target", "sample"}
 
         # Mechanisms;
-        # * use "value" state
+        # * use "value" state, this stores result of the function execution and
+        #   it is used by output ports as input (after parsing)
+        # * use "variable" state, this stores the results of input port execution
+        #   and it is used as input for the function
         # * can execute 'until finished'
         # * need to track number of executions
         if self.componentCategory == kw.MECHANISM_COMPONENT_CATEGORY:
             whitelist.update({"value", "num_executions_before_finished", "num_executions", "is_finished_flag"})
+
+            # TODO: Investigate interaction between variable and control allocation
+            if self.componentType != kw.OPTIMIZATION_CONTROL_MECHANISM:
+                whitelist.add("variable")
 
             # If both the mechanism and its function use random_state.
             # it's DDM with integrator function.

@@ -1111,7 +1111,8 @@ from psyneulink.core.globals.keywords import \
     MULTIPLICATIVE_PARAM, EXECUTION_COUNT, \
     NAME, OUTPUT, OUTPUT_LABELS_DICT, OUTPUT_PORT, OUTPUT_PORT_PARAMS, OUTPUT_PORTS, OWNER_EXECUTION_COUNT, OWNER_VALUE, \
     PARAMETER_PORT, PARAMETER_PORT_PARAMS, PARAMETER_PORTS, PROJECTIONS, REFERENCE_VALUE, RESULT, \
-    TARGET_LABELS_DICT, VALUE, VARIABLE, WEIGHT, MODEL_SPEC_ID_MDF_VARIABLE, MODEL_SPEC_ID_INPUT_PORT_COMBINATION_FUNCTION
+    TARGET_LABELS_DICT, VALUE, VARIABLE, WEIGHT, MODEL_SPEC_ID_MDF_VARIABLE, MODEL_SPEC_ID_INPUT_PORT_COMBINATION_FUNCTION, \
+    OPTIMIZATION_CONTROL_MECHANISM
 from psyneulink.core.globals.parameters import (
     Parameter,
     ParameterNoValueError,
@@ -3080,7 +3081,14 @@ class Mechanism_Base(Mechanism):
         else:
             ip_output_type = pnlvm.ir.LiteralStructType(ip_output_list)
 
-        ip_output = builder.alloca(ip_output_type, name="input_ports_out")
+        if VARIABLE in self.llvm_state_ids:
+            ip_output = ctx.get_param_or_state_ptr(builder, self, VARIABLE, state_struct_ptr=mech_state)
+            assert ip_output.type.pointee == ip_output_type, "Unexpected variable type {} vs. {}".format(mech_variable.type, ip_output_type)
+        else:
+            assert self.componentType == OPTIMIZATION_CONTROL_MECHANISM, \
+                "Unexpected component type without 'variable': {}".format(self.componentType)
+            ip_output = builder.alloca(ip_output_type, name="input_ports_out")
+
 
         def _get_input_port_value_ptr(b, i):
             ptr = b.gep(ip_output, [ctx.int32_ty(0), ctx.int32_ty(i)])
@@ -3107,7 +3115,7 @@ class Mechanism_Base(Mechanism):
         # This should be faster than 'obj._get_compilation_params'
         compilation_params = (getattr(obj.parameters, p_id, None) for p_id in obj.llvm_param_ids)
 
-        # Filter out param ports without corresponding param for this function
+        # Filter out param ports without corresponding param for this object
         param_ports = [self._parameter_ports[param] for param in compilation_params if param in self._parameter_ports]
 
         # Return early using the base parameter location if there's no modulation.
