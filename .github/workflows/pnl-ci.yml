@@ -177,6 +177,7 @@ jobs:
 
     - name: Restore wheels cache
       uses: actions/cache/restore@v6
+      id: cache-restore
       with:
         path: ${{ steps.pip_cache.outputs.pip_cache_dir }}/wheels
         key: ${{ runner.os }}-${{ runner.arch }}-python-${{ matrix.python-version }}-pip-wheels-${{ hashFiles('requirements.txt', 'dev_requirements.txt') }}-${{ github.sha }}
@@ -206,7 +207,7 @@ jobs:
       if: always()
       with:
         path: ${{ steps.pip_cache.outputs.pip_cache_dir }}/wheels
-        key: ${{ runner.os }}-${{ runner.arch }}-python-${{ matrix.python-version }}-pip-wheels-${{ hashFiles('requirements.txt', 'dev_requirements.txt') }}-${{ github.sha }}
+        key: ${{ steps.cache-restore.outputs.primary-key }}
 
     - name: Lint with Ruff
       shell: bash
