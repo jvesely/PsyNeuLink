@@ -275,14 +275,23 @@ def numpy_uses_avx512():
         # baseline = ...
         # found = ...
         # not found = ...
+        # Later numpy uses a different format:
+        # found =
+        #   extensionX
+        #   extensionY
+        # so the output parsing method is not universal
+        # Numpy 2.4.0 introduced extensions bundles, AVX512 is in X86_V4 [1]
+        # [1] https://numpy.org/devdocs/release/2.4.0-notes.html#modulate-dispatched-x86-cpu-features
         out = io.StringIO()
 
         with contextlib.redirect_stdout(out):
             np.show_config()
 
         return re.search('  found = .*AVX512.*', out.getvalue()) is not None
+
     else:
-        return any(ext.startswith("AVX512") for ext in config['SIMD Extensions']['found'])
+        supported_extentions = config['SIMD Extensions']['baseline'] + config['SIMD Extensions']['found']
+        return any(ext.startswith("AVX512") or ext == "X86_V4" for ext in supported_extentions)
 
 @pytest.helpers.register
 def expand_np_ndarray(arr):
