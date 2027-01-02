@@ -35,7 +35,7 @@ dda_expected_small = (0.5828813465336954, 0.04801236718458773,
 # [0] https://github.com/numpy/numpy/commit/1eff1c543a8f1e9d7ea29182b8c76db5a2efc3c2
 if sys.platform.startswith("win") or \
    sys.platform.startswith("darwin") or \
-   (pversion.parse(np.version.version) >= pversion.parse('1.22') and pytest.helpers.numpy_uses_avx512()):
+   pytest.helpers.numpy_uses_avx512():
     dda_expected_small = (0.5828813465336954, 0.04801236718458773,
                           0.5324710838150166, 0.09633802135385469, 6.117763080882898,
                           1.58212076767016, 0.5392724012504414, 1.8064031532265)
