@@ -1,4 +1,5 @@
 import numpy as np
+import platform
 import pytest
 import sys
 
@@ -29,13 +30,19 @@ dda_expected_small = (0.5828813465336954, 0.04801236718458773,
                       0.532471083815943, 0.09633801555720854, 6.1142591416669765,
                       1.5821207676710864, 0.5392724051148722, 1.806647390875747)
 
-# Different libm implementations produce slightly different results
-# Numpy 1.22+ uses new/optimized implementation of FP routines
-# on processors that support AVX512 since 1.22 [0]
-# [0] https://github.com/numpy/numpy/commit/1eff1c543a8f1e9d7ea29182b8c76db5a2efc3c2
-if sys.platform.startswith("win") or \
-   sys.platform.startswith("darwin") or \
-   pytest.helpers.numpy_uses_avx512():
+def numpy_libc_accurate():
+    # glibc-2.44 fixed accuracy of tanh and other hyperbolic functions, by
+    # importing implementation from CORE-MATH [1, 2]
+    # Windows/MacOS return lib == ''
+    # Assume that those and other Linux implementations are accurate.
+    #
+    # [1] https://sourceware.org/pipermail/libc-alpha/2026-July/179159.html
+    # [2] https://core-math.gitlabpages.inria.fr/
+    lib, ver = platform.libc_ver()
+    return lib != 'glibc' or float(ver) >= 2.44
+
+
+if pytest.helpers.numpy_uses_avx512() or numpy_libc_accurate():
     dda_expected_small = (0.5828813465336954, 0.04801236718458773,
                           0.5324710838150166, 0.09633802135385469, 6.117763080882898,
                           1.58212076767016, 0.5392724012504414, 1.8064031532265)
