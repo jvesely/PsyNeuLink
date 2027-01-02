@@ -290,7 +290,7 @@ def numpy_uses_avx512():
         return re.search('  found = .*AVX512.*', out.getvalue()) is not None
 
     else:
-        supported_extentions = config['SIMD Extensions']['baseline'] + config['SIMD Extensions']['found']
+        supported_extentions = config['SIMD Extensions'].get('baseline', []) + config['SIMD Extensions'].get('found', [])
         return any(ext.startswith("AVX512") or ext == "X86_V4" for ext in supported_extentions)
 
 @pytest.helpers.register
